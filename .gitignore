@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+.vite/
+
+# Local personal books (never commit copyrighted texts)
+/books
+
+# Logs & local env
+*.log
+*.local
+.DS_Store
