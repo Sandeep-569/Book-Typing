@@ -45,79 +45,85 @@ export default function App() {
       const loaded = await getAllBooks();
       let currentBooks = loaded;
 
-      try {
-        const res = await fetch('/__local_books/manifest.json');
-        if (res.ok) {
-          const filenames = await res.json();
-          for (const filename of filenames) {
-            const sourceKey = `local-book:${filename}`;
-            if (currentBooks.some((b) => b.sourceKey === sourceKey)) continue;
+      const isLocalHost =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
 
-            const fileRes = await fetch(`/__local_books/${encodeURIComponent(filename)}`);
-            if (!fileRes.ok) continue;
+      if (isLocalHost) {
+        try {
+          const res = await fetch('/__local_books/manifest.json');
+          if (res.ok) {
+            const filenames = await res.json();
+            for (const filename of filenames) {
+              const sourceKey = `local-book:${filename}`;
+              if (currentBooks.some((b) => b.sourceKey === sourceKey)) continue;
 
-            const blob = await fileRes.blob();
-            const file = new File([blob], filename, { type: blob.type });
-            const lower = filename.toLowerCase();
-            const parsed = lower.endsWith('.epub')
-              ? await parseEpubFile(file)
-              : await parseTxtFile(file);
+              const fileRes = await fetch(`/__local_books/${encodeURIComponent(filename)}`);
+              if (!fileRes.ok) continue;
 
-            const chunks = chunkBookText(parsed.text);
-            if (chunks.length === 0) continue;
+              const blob = await fileRes.blob();
+              const file = new File([blob], filename, { type: blob.type });
+              const lower = filename.toLowerCase();
+              const parsed = lower.endsWith('.epub')
+                ? await parseEpubFile(file)
+                : await parseTxtFile(file);
 
-            const totalChars = chunks.reduce((sum, c) => sum + c.length, 0);
+              const chunks = chunkBookText(parsed.text);
+              if (chunks.length === 0) continue;
 
-            // If user already imported this same book manually, upgrade it in place to keep all progress
-            const existingMatch = currentBooks.find(
-              (b) => !b.sourceKey && b.totalChars === totalChars && b.totalChunks === chunks.length
-            );
-            if (existingMatch) {
-              const upgradedBook = {
-                ...existingMatch,
+              const totalChars = chunks.reduce((sum, c) => sum + c.length, 0);
+
+              // If user already imported this same book manually, upgrade it in place to keep all progress
+              const existingMatch = currentBooks.find(
+                (b) => !b.sourceKey && b.totalChars === totalChars && b.totalChunks === chunks.length
+              );
+              if (existingMatch) {
+                const upgradedBook = {
+                  ...existingMatch,
+                  sourceKey,
+                  isPreloaded: true,
+                  title: parsed.title,
+                };
+                await saveBook(upgradedBook);
+                currentBooks = currentBooks.map((b) =>
+                  b.id === existingMatch.id ? upgradedBook : b
+                );
+                continue;
+              }
+
+              const preloadedBook = {
+                id: `local-${filename}`,
                 sourceKey,
                 isPreloaded: true,
                 title: parsed.title,
+                format: lower.endsWith('.epub') ? 'epub' : 'txt',
+                chunks,
+                totalChunks: chunks.length,
+                totalChars,
+                createdAt: Date.now(),
               };
-              await saveBook(upgradedBook);
-              currentBooks = currentBooks.map((b) =>
-                b.id === existingMatch.id ? upgradedBook : b
-              );
-              continue;
-            }
 
-            const preloadedBook = {
-              id: `local-${filename}`,
-              sourceKey,
-              isPreloaded: true,
-              title: parsed.title,
-              format: lower.endsWith('.epub') ? 'epub' : 'txt',
-              chunks,
-              totalChunks: chunks.length,
-              totalChars,
-              createdAt: Date.now(),
-            };
+              await saveBook(preloadedBook);
+              currentBooks = [preloadedBook, ...currentBooks];
 
-            await saveBook(preloadedBook);
-            currentBooks = [preloadedBook, ...currentBooks];
-
-            if (!progressMapRef.current[preloadedBook.id]) {
-              const initProgress = {
-                startChunkIndex: 0,
-                currentChunkIndex: 0,
-                charIndex: 0,
-                credited: [],
-              };
-              progressMapRef.current = {
-                ...progressMapRef.current,
-                [preloadedBook.id]: initProgress,
-              };
-              saveBookProgress(preloadedBook.id, initProgress);
+              if (!progressMapRef.current[preloadedBook.id]) {
+                const initProgress = {
+                  startChunkIndex: 0,
+                  currentChunkIndex: 0,
+                  charIndex: 0,
+                  credited: [],
+                };
+                progressMapRef.current = {
+                  ...progressMapRef.current,
+                  [preloadedBook.id]: initProgress,
+                };
+                saveBookProgress(preloadedBook.id, initProgress);
+              }
             }
           }
+        } catch {
+          // Local /books endpoint is optional when running a standalone static build
         }
-      } catch {
-        // Local /books endpoint is optional when running a standalone static build
       }
 
       if (active) {

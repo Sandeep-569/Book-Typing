@@ -59,6 +59,7 @@ function localBooksPlugin() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  base: './',
   plugins: [react(), localBooksPlugin()],
   server: {
     host: true,
