@@ -60,4 +60,8 @@ function localBooksPlugin() {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), localBooksPlugin()],
+  server: {
+    host: true,
+    port: 5173,
+  },
 });
