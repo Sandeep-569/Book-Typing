@@ -319,7 +319,7 @@ export default function TypingScreen({
               <button
                 type="button"
                 onClick={onBack}
-                className="mt-2 rounded-xl bg-brand-primary hover:bg-brand-accent/90 px-5 py-2.5 text-sm font-semibold text-brand-text border border-brand-accent/50 shadow-sm transition"
+                className="mt-2 rounded-xl bg-brand-primary hover:bg-brand-accent px-5 py-2.5 text-sm font-semibold text-black hover:text-white border border-brand-accent/60 shadow-sm transition"
               >
                 Back to Home
               </button>
@@ -327,7 +327,7 @@ export default function TypingScreen({
           ) : (
             <>
               {!isFocused && (
-                <div className="absolute top-3 right-4 z-10 rounded-full bg-brand-tint border border-brand-accent/60 px-3 py-1 text-xs font-medium text-brand-text shadow-sm">
+                <div className="absolute top-3 right-4 z-10 rounded-full bg-brand-tint border border-brand-primary/60 px-3 py-1 text-xs font-medium text-brand-text shadow-sm">
                   Click anywhere on text to type
                 </div>
               )}
@@ -341,8 +341,8 @@ export default function TypingScreen({
                   const expectedChar = activeChunk[i];
                   const correct = isCharMatch(expectedChar, typedChar);
                   const colorClass = correct
-                    ? 'text-emerald-700 bg-emerald-100/60'
-                    : 'text-red-700 bg-red-200/85';
+                    ? 'text-emerald-400 bg-emerald-500/15'
+                    : 'text-rose-300 bg-rose-500/30';
 
                   if (expectedChar === '\n') {
                     return (
@@ -364,7 +364,7 @@ export default function TypingScreen({
                 {cursorPos < activeChunk.length && (
                   <span
                     ref={cursorRef}
-                    className="bg-brand-primary/80 text-brand-text border-b-2 border-brand-text shadow-[inset_2px_0_0_#422006]"
+                    className="bg-brand-primary text-black border-b-2 border-brand-text shadow-[inset_2px_0_0_#972FFF]"
                   >
                     {activeChunk[cursorPos] === '\n' ? (
                       <>
@@ -378,7 +378,7 @@ export default function TypingScreen({
                 )}
 
                 {/* Untyped remaining characters */}
-                <span className="text-brand-text/45">
+                <span className="text-brand-muted/75">
                   {renderUntypedTail(activeChunk.slice(cursorPos + 1))}
                 </span>
               </div>

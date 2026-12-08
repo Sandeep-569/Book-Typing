@@ -39,7 +39,7 @@ export default function BookCard({
           </p>
         </div>
 
-        <span className="shrink-0 rounded-full bg-brand-tint border border-brand-border px-3 py-1 text-sm font-semibold text-brand-text tabular-nums">
+        <span className="shrink-0 rounded-full bg-brand-tint border border-brand-primary/50 px-3 py-1 text-sm font-semibold text-brand-primary tabular-nums">
           {percentCompleted.toFixed(1)}%
         </span>
       </div>
@@ -54,7 +54,7 @@ export default function BookCard({
         aria-label={`${book.title} completion`}
       >
         <div
-          className="h-full rounded-full bg-brand-accent transition-all duration-300"
+          className="h-full rounded-full bg-gradient-to-r from-brand-accent to-brand-primary transition-all duration-300"
           style={{ width: `${Math.min(100, Math.max(0, percentCompleted))}%` }}
         />
       </div>
@@ -67,7 +67,7 @@ export default function BookCard({
           <button
             type="button"
             onClick={() => onChangeStartChunk(book.id)}
-            className="rounded-lg px-2.5 py-1 font-medium text-brand-text bg-brand-tint/70 hover:bg-brand-primary/50 border border-brand-border transition"
+            className="rounded-lg px-2.5 py-1 font-medium text-brand-text bg-brand-tint hover:bg-brand-primary/25 border border-brand-border transition"
           >
             Set starting chunk
           </button>
@@ -81,7 +81,7 @@ export default function BookCard({
               <button
                 type="button"
                 onClick={() => onDelete(book.id)}
-                className="rounded-lg px-2.5 py-1 font-semibold text-red-700 bg-red-100 hover:bg-red-200 border border-red-300 transition"
+                className="rounded-lg px-2.5 py-1 font-semibold text-rose-300 bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/60 transition"
               >
                 Confirm
               </button>
@@ -97,7 +97,7 @@ export default function BookCard({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="rounded-lg px-2.5 py-1 font-medium text-brand-muted hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition"
+              className="rounded-lg px-2.5 py-1 font-medium text-brand-muted hover:text-rose-300 hover:bg-rose-950/50 border border-transparent hover:border-rose-700/50 transition"
             >
               Remove
             </button>

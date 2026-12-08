@@ -13,7 +13,7 @@ export default function StatsBanner({
       <div className="flex items-center gap-3">
         <div
           aria-hidden="true"
-          className="h-10 w-10 rounded-full bg-brand-primary text-brand-text font-bold flex items-center justify-center border border-brand-accent/50"
+          className="h-10 w-10 rounded-full bg-brand-primary text-black font-bold flex items-center justify-center border border-brand-accent/60"
         >
           {userName.charAt(0).toUpperCase()}
         </div>

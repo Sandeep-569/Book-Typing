@@ -29,7 +29,7 @@ export default function BookImport({ onImportFile, onLoadSample, isImporting, er
           </button>
 
           <label
-            className={`cursor-pointer inline-flex items-center justify-center rounded-xl bg-brand-primary hover:bg-brand-accent/90 text-brand-text font-semibold text-sm px-4 py-2.5 border border-brand-accent/50 shadow-sm transition ${
+            className={`cursor-pointer inline-flex items-center justify-center rounded-xl bg-brand-primary hover:bg-brand-accent text-black hover:text-white font-semibold text-sm px-4 py-2.5 border border-brand-accent/60 shadow-sm transition ${
               isImporting ? 'opacity-60 pointer-events-none' : ''
             }`}
           >
@@ -46,7 +46,7 @@ export default function BookImport({ onImportFile, onLoadSample, isImporting, er
       </div>
 
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
+        <p role="alert" className="text-sm font-medium text-rose-300 bg-rose-950/60 border border-rose-700/60 rounded-xl px-4 py-2.5">
           {error}
         </p>
       )}

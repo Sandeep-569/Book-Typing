@@ -5,14 +5,14 @@ export default {
     extend: {
       colors: {
         brand: {
-          bg: '#FFFBEB',       // Warm cream background
-          surface: '#FFFDF5',  // Card surface
-          tint: '#FEF3C7',     // Soft yellow tint
-          border: '#FDE68A',   // Subtle warm border
-          primary: '#FACC15',  // Primary warm yellow
-          accent: '#F59E0B',   // Deep amber accent
-          text: '#422006',     // Deep warm brown text
-          muted: '#78350F',    // Secondary warm brown text
+          bg: '#000000',       // Pure black background (husqy theme)
+          surface: '#0D0814',  // Deep violet-black card surface
+          tint: '#1A1026',     // Subtle dark violet tint
+          border: '#45315A',   // Muted violet border
+          primary: '#C58AFF',  // Primary lavender
+          accent: '#972FFF',   // Vibrant violet accent
+          text: '#EBD7FF',     // Soft lavender-white text
+          muted: '#996BC6',    // Secondary muted lavender
         },
       },
     },

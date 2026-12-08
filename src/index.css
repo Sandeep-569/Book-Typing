@@ -5,13 +5,14 @@
 @layer base {
   html {
     line-height: 1.5;
-    background-color: #FFFBEB;
-    color: #422006;
+    background-color: #000000;
+    color: #EBD7FF;
+    color-scheme: dark;
   }
 
-  /* Custom warm scrollbar for the typing pane */
+  /* Custom husqy violet scrollbar */
   * {
-    scrollbar-color: #F59E0B #FEF3C7;
+    scrollbar-color: #C58AFF #1A1026;
     scrollbar-width: thin;
   }
 }
