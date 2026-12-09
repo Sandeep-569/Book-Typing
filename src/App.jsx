@@ -16,6 +16,7 @@ import {
 } from './utils/storage';
 
 const SAVE_DEBOUNCE_MS = 200;
+let preloadInFlight = null;
 
 export default function App() {
   const [books, setBooks] = useState([]);
@@ -41,90 +42,121 @@ export default function App() {
   useEffect(() => {
     let active = true;
 
+    async function preloadBookSource(existingBooks, { url, filename, titleOverride, sourceKey }) {
+      if (existingBooks.some((b) => b.sourceKey === sourceKey)) return null;
+
+      const fileRes = await fetch(url);
+      if (!fileRes.ok) return null;
+
+      const blob = await fileRes.blob();
+      const file = new File([blob], filename, { type: blob.type });
+      const lower = filename.toLowerCase();
+      const parsed = lower.endsWith('.epub')
+        ? await parseEpubFile(file)
+        : await parseTxtFile(file);
+
+      const chunks = chunkBookText(parsed.text);
+      if (chunks.length === 0) return null;
+
+      const totalChars = chunks.reduce((sum, c) => sum + c.length, 0);
+      const finalTitle = titleOverride || parsed.title;
+
+      // Upgrade an existing manually imported match in place to preserve progress
+      const existingMatch = existingBooks.find(
+        (b) => !b.sourceKey && b.totalChars === totalChars && b.totalChunks === chunks.length
+      );
+      if (existingMatch) {
+        await saveBook({
+          ...existingMatch,
+          sourceKey,
+          isPreloaded: true,
+          title: finalTitle,
+        });
+        return null;
+      }
+
+      const preloadedBook = {
+        id: sourceKey,
+        sourceKey,
+        isPreloaded: true,
+        title: finalTitle,
+        format: lower.endsWith('.epub') ? 'epub' : 'txt',
+        chunks,
+        totalChunks: chunks.length,
+        totalChars,
+        createdAt: Date.now(),
+      };
+
+      await saveBook(preloadedBook);
+
+      if (!progressMapRef.current[preloadedBook.id]) {
+        const initProgress = {
+          startChunkIndex: 0,
+          currentChunkIndex: 0,
+          charIndex: 0,
+          credited: [],
+        };
+        progressMapRef.current = {
+          ...progressMapRef.current,
+          [preloadedBook.id]: initProgress,
+        };
+        saveBookProgress(preloadedBook.id, initProgress);
+      }
+
+      return preloadedBook;
+    }
+
     async function loadAndPreloadBooks() {
-      const loaded = await getAllBooks();
-      let currentBooks = loaded;
+      if (!preloadInFlight) {
+        preloadInFlight = (async () => {
+          const existing = await getAllBooks();
 
-      const isLocalHost =
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1';
-
-      if (isLocalHost) {
-        try {
-          const res = await fetch('/__local_books/manifest.json');
-          if (res.ok) {
-            const filenames = await res.json();
-            for (const filename of filenames) {
-              const sourceKey = `local-book:${filename}`;
-              if (currentBooks.some((b) => b.sourceKey === sourceKey)) continue;
-
-              const fileRes = await fetch(`/__local_books/${encodeURIComponent(filename)}`);
-              if (!fileRes.ok) continue;
-
-              const blob = await fileRes.blob();
-              const file = new File([blob], filename, { type: blob.type });
-              const lower = filename.toLowerCase();
-              const parsed = lower.endsWith('.epub')
-                ? await parseEpubFile(file)
-                : await parseTxtFile(file);
-
-              const chunks = chunkBookText(parsed.text);
-              if (chunks.length === 0) continue;
-
-              const totalChars = chunks.reduce((sum, c) => sum + c.length, 0);
-
-              // If user already imported this same book manually, upgrade it in place to keep all progress
-              const existingMatch = currentBooks.find(
-                (b) => !b.sourceKey && b.totalChars === totalChars && b.totalChunks === chunks.length
-              );
-              if (existingMatch) {
-                const upgradedBook = {
-                  ...existingMatch,
-                  sourceKey,
-                  isPreloaded: true,
-                  title: parsed.title,
-                };
-                await saveBook(upgradedBook);
-                currentBooks = currentBooks.map((b) =>
-                  b.id === existingMatch.id ? upgradedBook : b
-                );
-                continue;
-              }
-
-              const preloadedBook = {
-                id: `local-${filename}`,
-                sourceKey,
-                isPreloaded: true,
-                title: parsed.title,
-                format: lower.endsWith('.epub') ? 'epub' : 'txt',
-                chunks,
-                totalChunks: chunks.length,
-                totalChars,
-                createdAt: Date.now(),
-              };
-
-              await saveBook(preloadedBook);
-              currentBooks = [preloadedBook, ...currentBooks];
-
-              if (!progressMapRef.current[preloadedBook.id]) {
-                const initProgress = {
-                  startChunkIndex: 0,
-                  currentChunkIndex: 0,
-                  charIndex: 0,
-                  credited: [],
-                };
-                progressMapRef.current = {
-                  ...progressMapRef.current,
-                  [preloadedBook.id]: initProgress,
-                };
-                saveBookProgress(preloadedBook.id, initProgress);
+          // 1. Preload built-in copyright-free public-domain books (works on GitHub Pages and locally)
+          try {
+            const pubRes = await fetch('./books/manifest.json');
+            if (pubRes.ok) {
+              const entries = await pubRes.json();
+              for (const entry of entries) {
+                const added = await preloadBookSource(existing, {
+                  url: `./books/${encodeURIComponent(entry.filename)}`,
+                  filename: entry.filename,
+                  titleOverride: entry.title,
+                  sourceKey: `public-book:${entry.filename}`,
+                });
+                if (added) existing.unshift(added);
               }
             }
+          } catch {
+            // Optional public-domain manifest
           }
-        } catch {
-          // Local /books endpoint is optional when running a standalone static build
-        }
+
+          // 2. Preload personal /books files when running locally via Vite
+          const isLocalHost =
+            window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1';
+          if (isLocalHost) {
+            try {
+              const localRes = await fetch('/__local_books/manifest.json');
+              if (localRes.ok) {
+                const filenames = await localRes.json();
+                for (const filename of filenames) {
+                  const added = await preloadBookSource(existing, {
+                    url: `/__local_books/${encodeURIComponent(filename)}`,
+                    filename,
+                    sourceKey: `local-book:${filename}`,
+                  });
+                  if (added) existing.unshift(added);
+                }
+              }
+            } catch {
+              // Optional local /books middleware
+            }
+          }
+        })();
       }
+
+      await preloadInFlight;
+      const currentBooks = await getAllBooks();
 
       if (active) {
         setProgressMap({ ...progressMapRef.current });

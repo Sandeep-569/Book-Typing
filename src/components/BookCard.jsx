@@ -74,7 +74,7 @@ export default function BookCard({
 
           {book.isPreloaded ? (
             <span className="rounded-lg px-2.5 py-1 font-medium text-brand-muted bg-brand-bg border border-brand-border">
-              Preloaded from /books
+              {book.sourceKey?.startsWith('public-book:') ? 'Public domain' : 'Preloaded from /books'}
             </span>
           ) : confirmDelete ? (
             <div className="flex items-center gap-1.5">
