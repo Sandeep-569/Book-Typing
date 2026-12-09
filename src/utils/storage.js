@@ -109,6 +109,45 @@ export function computePercentCompleted(book, progress) {
   return (typedCharsFromStart / totalCharsFromStart) * 100;
 }
 
+// Split books into active (sorted by completion % descending) and completed sections
+export function arrangeBooks(books, progressMap) {
+  const enriched = books.map((book, index) => {
+    const progress = progressMap[book.id] || {
+      startChunkIndex: 0,
+      currentChunkIndex: 0,
+      charIndex: 0,
+    };
+    const percentCompleted = computePercentCompleted(book, progress);
+    const totalChunks = book.totalChunks ?? book.chunks?.length ?? 0;
+    const isCompleted =
+      (totalChunks > 0 && (progress.currentChunkIndex ?? 0) >= totalChunks) ||
+      percentCompleted >= 100;
+
+    return { book, progress, percentCompleted, isCompleted, index };
+  });
+
+  const activeBooks = enriched
+    .filter((item) => !item.isCompleted)
+    .sort((a, b) => {
+      if (b.percentCompleted !== a.percentCompleted) {
+        return b.percentCompleted - a.percentCompleted;
+      }
+      const updatedDiff = (b.progress.updatedAt || 0) - (a.progress.updatedAt || 0);
+      if (updatedDiff !== 0) return updatedDiff;
+      return a.index - b.index;
+    });
+
+  const completedBooks = enriched
+    .filter((item) => item.isCompleted)
+    .sort((a, b) => {
+      const updatedDiff = (b.progress.updatedAt || 0) - (a.progress.updatedAt || 0);
+      if (updatedDiff !== 0) return updatedDiff;
+      return a.index - b.index;
+    });
+
+  return { activeBooks, completedBooks };
+}
+
 // Load cumulative typing stats across all sessions
 export function loadStats() {
   try {

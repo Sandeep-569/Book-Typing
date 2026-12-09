@@ -2,9 +2,9 @@ import TopBar from './TopBar';
 import StatsBanner from './StatsBanner';
 import BookCard from './BookCard';
 import BookImport from './BookImport';
-import { computePercentCompleted } from '../utils/storage';
+import { arrangeBooks } from '../utils/storage';
 
-// Home screen layout: TopBar -> StatsBanner -> Book Cards + Import control
+// Home screen layout: TopBar -> StatsBanner -> Active Books (by % desc) -> Import -> Completed
 export default function HomeScreen({
   books,
   progressMap,
@@ -18,6 +18,8 @@ export default function HomeScreen({
   onImportFile,
   onLoadSample,
 }) {
+  const { activeBooks, completedBooks } = arrangeBooks(books, progressMap);
+
   return (
     <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text">
       <TopBar />
@@ -35,26 +37,17 @@ export default function HomeScreen({
               Loading your saved books...
             </div>
           ) : (
-            books.map((book) => {
-              const progress = progressMap[book.id] || {
-                startChunkIndex: 0,
-                currentChunkIndex: 0,
-                charIndex: 0,
-              };
-              const percentCompleted = computePercentCompleted(book, progress);
-
-              return (
-                <BookCard
-                  key={book.id}
-                  book={book}
-                  progress={progress}
-                  percentCompleted={percentCompleted}
-                  onOpen={onOpenBook}
-                  onChangeStartChunk={onChangeStartChunk}
-                  onDelete={onDeleteBook}
-                />
-              );
-            })
+            activeBooks.map(({ book, progress, percentCompleted }) => (
+              <BookCard
+                key={book.id}
+                book={book}
+                progress={progress}
+                percentCompleted={percentCompleted}
+                onOpen={onOpenBook}
+                onChangeStartChunk={onChangeStartChunk}
+                onDelete={onDeleteBook}
+              />
+            ))
           )}
 
           <BookImport
@@ -64,6 +57,29 @@ export default function HomeScreen({
             error={importError}
           />
         </section>
+
+        {!isLoadingBooks && completedBooks.length > 0 && (
+          <section aria-label="Completed books" className="flex flex-col gap-4 pt-2">
+            <div className="flex items-center gap-3">
+              <h2 className="text-xs uppercase tracking-wider text-brand-muted font-semibold">
+                Completed ({completedBooks.length})
+              </h2>
+              <div className="h-px flex-1 bg-brand-border" aria-hidden="true" />
+            </div>
+
+            {completedBooks.map(({ book, progress, percentCompleted }) => (
+              <BookCard
+                key={book.id}
+                book={book}
+                progress={progress}
+                percentCompleted={percentCompleted}
+                onOpen={onOpenBook}
+                onChangeStartChunk={onChangeStartChunk}
+                onDelete={onDeleteBook}
+              />
+            ))}
+          </section>
+        )}
       </main>
     </div>
   );
