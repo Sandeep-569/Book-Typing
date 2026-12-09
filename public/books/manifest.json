@@ -5,7 +5,19 @@
   },
   {
     "filename": "meditations.txt",
-    "title": "Meditations — Marcus Aurelius"
+    "title": "Meditations (Long) — Marcus Aurelius"
+  },
+  {
+    "filename": "meditations-chrystal.txt",
+    "title": "Meditations (Chrystal) — Marcus Aurelius"
+  },
+  {
+    "filename": "enchiridion-higginson.txt",
+    "title": "Enchiridion (Higginson) — Epictetus"
+  },
+  {
+    "filename": "discourses-and-enchiridion-long.txt",
+    "title": "Discourses + Enchiridion (Long) — Epictetus"
   },
   {
     "filename": "psychology-of-the-unconscious.txt",
