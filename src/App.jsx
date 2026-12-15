@@ -62,17 +62,19 @@ export default function App() {
       const totalChars = chunks.reduce((sum, c) => sum + c.length, 0);
       const finalTitle = titleOverride || parsed.title;
 
-      // Upgrade an existing manually imported match in place to preserve progress
+      // Upgrade an existing manually imported match in place, or skip if already preloaded under another key
       const existingMatch = existingBooks.find(
-        (b) => !b.sourceKey && b.totalChars === totalChars && b.totalChunks === chunks.length
+        (b) => b.totalChars === totalChars && b.totalChunks === chunks.length
       );
       if (existingMatch) {
-        await saveBook({
-          ...existingMatch,
-          sourceKey,
-          isPreloaded: true,
-          title: finalTitle,
-        });
+        if (!existingMatch.sourceKey) {
+          await saveBook({
+            ...existingMatch,
+            sourceKey,
+            isPreloaded: true,
+            title: finalTitle,
+          });
+        }
         return null;
       }
 
@@ -363,6 +365,14 @@ export default function App() {
     [scheduleDebouncedSave]
   );
 
+  const handleResetStats = useCallback(() => {
+    const freshStats = { userName: 'Sandeep', totalCorrectChars: 0, totalActiveMs: 0 };
+    statsRef.current = freshStats;
+    setStatsState(freshStats);
+    setSessionStats({ correctChars: 0, activeMs: 0 });
+    saveStats(freshStats);
+  }, []);
+
   const bannerStats = {
     userName: statsState.userName,
     wpm: computeWpm(statsState.totalCorrectChars, statsState.totalActiveMs),
@@ -458,6 +468,7 @@ export default function App() {
         onDeleteBook={handleDeleteBook}
         onImportFile={handleImportFile}
         onLoadSample={handleLoadSample}
+        onResetStats={handleResetStats}
       />
 
       {modalBook && (

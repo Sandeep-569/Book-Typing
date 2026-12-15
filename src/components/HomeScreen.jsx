@@ -17,6 +17,7 @@ export default function HomeScreen({
   onDeleteBook,
   onImportFile,
   onLoadSample,
+  onResetStats,
 }) {
   const { activeBooks, completedBooks } = arrangeBooks(books, progressMap);
 
@@ -29,6 +30,7 @@ export default function HomeScreen({
           userName={stats.userName}
           wpm={stats.wpm}
           totalHours={stats.totalHours}
+          onResetStats={onResetStats}
         />
 
         <section aria-label="Your books" className="flex flex-col gap-4">

@@ -1,10 +1,15 @@
+import { useState } from 'react';
+
 // Persistent stats banner shown at the top of both Home and Typing screens
 export default function StatsBanner({
   userName = 'Sandeep',
   wpm = 0,
   totalHours = 0,
   timerStatus = null,
+  onResetStats = null,
 }) {
+  const [confirmReset, setConfirmReset] = useState(false);
+
   return (
     <section
       aria-label="Typing statistics"
@@ -27,7 +32,7 @@ export default function StatsBanner({
         </div>
       </div>
 
-      <div className="flex items-center gap-8">
+      <div className="flex flex-wrap items-center gap-6 sm:gap-8">
         <div className="text-right sm:text-left">
           <p className="text-xs uppercase tracking-wider text-brand-muted font-medium">
             Avg Speed
@@ -56,6 +61,40 @@ export default function StatsBanner({
             <span className="text-sm font-medium text-brand-muted">hrs</span>
           </p>
         </div>
+
+        {onResetStats && (
+          <div className="flex items-center gap-1.5">
+            {confirmReset ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetStats();
+                    setConfirmReset(false);
+                  }}
+                  className="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-300 bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/60 transition"
+                >
+                  Confirm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="rounded-lg px-2 py-1 text-xs font-medium text-brand-muted hover:bg-brand-tint transition"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="rounded-lg px-2.5 py-1 text-xs font-medium text-brand-muted hover:text-brand-text bg-brand-tint/60 hover:bg-brand-tint border border-brand-border transition"
+              >
+                Reset stats
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
