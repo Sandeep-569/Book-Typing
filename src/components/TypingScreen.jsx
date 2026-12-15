@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import TopBar from './TopBar';
 import StatsBanner from './StatsBanner';
-import { rangesToSet, setToRanges } from '../utils/storage';
+import { computeWpm, rangesToSet, setToRanges } from '../utils/storage';
 
 const IDLE_PAUSE_MS = 5000;
 
@@ -31,6 +31,7 @@ export default function TypingScreen({
   initialCharIndex = 0,
   initialCredited = [],
   stats,
+  sessionStats,
   onCorrectNewChar,
   onAddActiveTime,
   onProgressChange,
@@ -55,10 +56,9 @@ export default function TypingScreen({
     rangesToSet(initialCredited, Math.min(initialCharIndex, activeChunk.length))
   );
 
-  // Active typing timer state kept in a ref for exact, jitter-free timing
+  // Active typing timer: only counts intervals between keystrokes (< 5s idle) so pauses never drag down WPM
   const timerRef = useRef({
     active: false,
-    lastTickAt: 0,
     lastActivityAt: 0,
   });
 
@@ -69,64 +69,50 @@ export default function TypingScreen({
   const pauseTimerAndFlush = useCallback(() => {
     const t = timerRef.current;
     if (t.active) {
-      const now = Date.now();
-      const cutoff = Math.min(now, t.lastActivityAt + IDLE_PAUSE_MS);
-      const deltaMs = Math.max(0, cutoff - t.lastTickAt);
-      if (deltaMs > 0) {
-        onAddActiveTime?.(deltaMs);
-      }
       t.active = false;
       setIsTimerActive(false);
     }
     onFlushSave?.();
-  }, [onAddActiveTime, onFlushSave]);
+  }, [onFlushSave]);
 
   const markTypingActivity = useCallback(() => {
     if (document.hidden) return;
     const now = Date.now();
     const t = timerRef.current;
-    t.lastActivityAt = now;
-    if (!t.active) {
+
+    if (t.active) {
+      const gapMs = now - t.lastActivityAt;
+      if (gapMs > 0 && gapMs < IDLE_PAUSE_MS) {
+        onAddActiveTime?.(gapMs);
+      }
+    } else {
       t.active = true;
-      t.lastTickAt = now;
       setIsTimerActive(true);
     }
-  }, []);
+
+    t.lastActivityAt = now;
+  }, [onAddActiveTime]);
 
   // Focus the typing surface when this chunk mounts
   useEffect(() => {
     surfaceRef.current?.focus();
   }, []);
 
-  // Tick every 250ms to update live WPM/hours and pause after 5s idle
+  // Watch for 5 seconds of inactivity to pause the timer without adding dead idle time
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       const t = timerRef.current;
       if (!t.active) return;
 
-      const now = Date.now();
-      const idleCutoff = t.lastActivityAt + IDLE_PAUSE_MS;
-
-      if (now >= idleCutoff) {
-        const remainingMs = Math.max(0, idleCutoff - t.lastTickAt);
-        if (remainingMs > 0) {
-          onAddActiveTime?.(remainingMs);
-        }
+      if (Date.now() - t.lastActivityAt >= IDLE_PAUSE_MS) {
         t.active = false;
         setIsTimerActive(false);
         onFlushSave?.();
-        return;
-      }
-
-      const deltaMs = now - t.lastTickAt;
-      t.lastTickAt = now;
-      if (deltaMs > 0) {
-        onAddActiveTime?.(deltaMs);
       }
     }, 250);
 
     return () => window.clearInterval(intervalId);
-  }, [onAddActiveTime, onFlushSave]);
+  }, [onFlushSave]);
 
   // Pause timer and save immediately on tab switch, window blur, page close, or unmount
   useEffect(() => {
@@ -179,6 +165,9 @@ export default function TypingScreen({
 
   const wordCount = activeChunk ? activeChunk.split(/\s+/).filter(Boolean).length : 0;
   const cursorPos = typed.length;
+  const sessionWpm = sessionStats
+    ? Math.round(computeWpm(sessionStats.correctChars, sessionStats.activeMs))
+    : 0;
 
   const isCharMatch = (expectedChar, typedChar) => {
     if (expectedChar === '\n') {
@@ -291,7 +280,7 @@ export default function TypingScreen({
             <p className="text-xs text-brand-muted tabular-nums">
               {isBookFinished
                 ? `Completed all ${totalChunks} chunks`
-                : `Chunk ${chunkIndex + 1} of ${totalChunks} · ${wordCount} words · ${cursorPos}/${activeChunk.length} chars`}
+                : `Chunk ${chunkIndex + 1} of ${totalChunks} · ${wordCount} words · ${cursorPos}/${activeChunk.length} chars · Session ${sessionWpm} WPM`}
             </p>
           </div>
         </div>

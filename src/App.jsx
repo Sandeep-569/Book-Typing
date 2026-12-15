@@ -22,6 +22,7 @@ export default function App() {
   const [books, setBooks] = useState([]);
   const [progressMap, setProgressMap] = useState(() => loadAllProgress());
   const [statsState, setStatsState] = useState(() => loadStats());
+  const [sessionStats, setSessionStats] = useState({ correctChars: 0, activeMs: 0 });
   const [activeBookId, setActiveBookId] = useState(null);
   const [chunkModalBookId, setChunkModalBookId] = useState(null);
 
@@ -300,8 +301,35 @@ export default function App() {
 
   const handleSelectStartChunk = (chunkIndex) => {
     if (!chunkModalBookId) return;
+    const existing = progressMapRef.current[chunkModalBookId] || {
+      startChunkIndex: 0,
+      currentChunkIndex: 0,
+      charIndex: 0,
+      credited: [],
+    };
+    const isBehindNewStart = (existing.currentChunkIndex ?? 0) < chunkIndex;
+
     persistProgressImmediate(chunkModalBookId, {
       startChunkIndex: chunkIndex,
+      currentChunkIndex: isBehindNewStart ? chunkIndex : existing.currentChunkIndex,
+      charIndex: isBehindNewStart ? 0 : existing.charIndex ?? 0,
+      credited: isBehindNewStart ? [] : existing.credited ?? [],
+    });
+    setChunkModalBookId(null);
+  };
+
+  const handleJumpToChunk = (chunkIndex) => {
+    if (!chunkModalBookId) return;
+    const existing = progressMapRef.current[chunkModalBookId] || {
+      startChunkIndex: 0,
+      currentChunkIndex: 0,
+      charIndex: 0,
+      credited: [],
+    };
+    const nextStart = Math.min(existing.startChunkIndex ?? 0, chunkIndex);
+
+    persistProgressImmediate(chunkModalBookId, {
+      startChunkIndex: nextStart,
       currentChunkIndex: chunkIndex,
       charIndex: 0,
       credited: [],
@@ -316,6 +344,7 @@ export default function App() {
     };
     statsRef.current = nextStats;
     setStatsState(nextStats);
+    setSessionStats((prev) => ({ ...prev, correctChars: prev.correctChars + 1 }));
     scheduleDebouncedSave();
   }, [scheduleDebouncedSave]);
 
@@ -328,6 +357,7 @@ export default function App() {
       };
       statsRef.current = nextStats;
       setStatsState(nextStats);
+      setSessionStats((prev) => ({ ...prev, activeMs: prev.activeMs + deltaMs }));
       scheduleDebouncedSave();
     },
     [scheduleDebouncedSave]
@@ -397,6 +427,7 @@ export default function App() {
         initialCharIndex={activeProgress.charIndex ?? 0}
         initialCredited={activeProgress.credited}
         stats={bannerStats}
+        sessionStats={sessionStats}
         onCorrectNewChar={handleCorrectNewChar}
         onAddActiveTime={handleAddActiveTime}
         onProgressChange={handleProgressChange}
@@ -419,7 +450,10 @@ export default function App() {
         isLoadingBooks={isLoadingBooks}
         isImporting={isImporting}
         importError={importError}
-        onOpenBook={(bookId) => setActiveBookId(bookId)}
+        onOpenBook={(bookId) => {
+          setSessionStats({ correctChars: 0, activeMs: 0 });
+          setActiveBookId(bookId);
+        }}
         onChangeStartChunk={(bookId) => setChunkModalBookId(bookId)}
         onDeleteBook={handleDeleteBook}
         onImportFile={handleImportFile}
@@ -430,7 +464,9 @@ export default function App() {
         <StartChunkModal
           book={modalBook}
           currentStartChunk={progressMap[modalBook.id]?.startChunkIndex ?? 0}
-          onSelect={handleSelectStartChunk}
+          currentChunkIndex={progressMap[modalBook.id]?.currentChunkIndex ?? 0}
+          onSetStartChunk={handleSelectStartChunk}
+          onJumpToChunk={handleJumpToChunk}
           onClose={() => setChunkModalBookId(null)}
         />
       )}
